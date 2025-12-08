@@ -1,6 +1,5 @@
 {
   "name": "openai_codex",
-  "version": "1.0.0",
   "description": "Simple static greeting page served by a minimal Node.js server.",
   "main": "server.js",
   "scripts": {
@@ -15,5 +14,6 @@
   "devDependencies": {
     "nodemon": "^3.1.7"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "version": "1.0.2"
 }

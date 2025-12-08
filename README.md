@@ -28,5 +28,5 @@ Minimal Node.js static server serving a time-aware, themed greeting page with li
 
 ## Publishing to GitHub
 - Script: `scripts/publish_codex_project.sh`
-- From project root: `chmod +x scripts/publish_codex_project.sh && ./scripts/publish_codex_project.sh`
-- The script checks tools, initializes git if needed, creates/links the `openai_codex` GitHub repo, pushes `main`, tags `v1.0.0`, and creates a release (idempotent where reasonable).
+- From project root: `chmod +x scripts/publish_codex_project.sh && ./scripts/publish_codex_project.sh --version 1.0.2`
+- The script checks tools, initializes git if needed, creates/links the `openai_codex` GitHub repo, bumps `package.json` version, pushes `main`, tags `v<version>`, creates a matching release, and prints verification commands.
