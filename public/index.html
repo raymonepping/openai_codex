@@ -537,6 +537,8 @@
       .focus-card .desc { font-size: 0.94rem; }
     }
 
+    .hidden { display: none; }
+
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -568,7 +570,7 @@
   <div class="card" id="card">
     <div class="card-top">
       <div class="shortcuts-pill">
-        Shortcuts: 0 Auto · 1 Morning · 2 Afternoon · 3 Evening · H Help · G Grid
+        Shortcuts: 0 Auto · 1 Morning · 2 Afternoon · 3 Evening · H Help · G Grid · T Goals
       </div>
       <button class="settings-btn" id="settingsBtn" aria-label="Open settings">⚙️</button>
     </div>
@@ -627,7 +629,7 @@
     </div>
   </section>
 
-  <section class="goals-section">
+  <section class="goals-section hidden" id="goalsSection">
     <div class="section-card">
       <div class="section-heading">Today’s focus</div>
       <div class="goals-list">
@@ -666,6 +668,7 @@
         <li>3: Evening theme</li>
         <li>H: Toggle this help</li>
         <li>G: Toggle grid overlay</li>
+        <li>T: Toggle goals section</li>
       </ul>
       <p>Use the settings gear to change clock format, shortcut enablement, and default theme.</p>
       <button class="close-btn" id="helpClose">Close</button>
@@ -724,7 +727,8 @@
         shortcutOptions: document.querySelectorAll("[data-shortcuts]"),
         defaultModeOptions: document.querySelectorAll("[data-default]"),
         goalInputs: [document.getElementById("goal-1"), document.getElementById("goal-2"), document.getElementById("goal-3")],
-        goalSaveButtons: document.querySelectorAll(".goal-save")
+        goalSaveButtons: document.querySelectorAll(".goal-save"),
+        goalsSection: document.getElementById("goalsSection")
       };
 
       const config = {
@@ -831,6 +835,8 @@
           toggleHelp();
         } else if (e.key.toLowerCase() === "g") {
           toggleGrid();
+        } else if (e.key.toLowerCase() === "t") {
+          toggleGoals();
         }
       };
 
@@ -942,6 +948,10 @@
       const startClock = () => {
         update();
         setInterval(update, 60 * 1000);
+      };
+
+      const toggleGoals = () => {
+        elements.goalsSection.classList.toggle("hidden");
       };
 
       const init = () => {
