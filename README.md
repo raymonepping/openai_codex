@@ -1,6 +1,6 @@
 # OpenAI Codex Greeting App
 
-Minimal Node.js static server that serves a time-aware, themed greeting page with focus cards and live clock.
+Minimal Node.js static server serving a time-aware, themed greeting page with live clock, focus tools, and developer-friendly shortcuts.
 
 ## Local (Node)
 - Install deps: `npm install`
@@ -8,11 +8,13 @@ Minimal Node.js static server that serves a time-aware, themed greeting page wit
 - Dev (auto-reload): `npm run dev` (nodemon watches `server.js` and `public/`)
 - Docker helpers: `npm run docker:build` and `npm run docker:run`
 
-## App features
-- Time-of-day greetings (morning/afternoon/evening) with matching themes and gradients
-- Live clock + date, focus meter, hint text, and responsive focus cards grid
-- Theme selector (Auto/Morning/Afternoon/Evening) plus keyboard shortcuts: `0`=Auto, `1`=Morning, `2`=Afternoon, `3`=Evening
-- Health check: `GET /health` returns `{"status":"ok","uptime":<seconds>}`
+## App highlights
+- Time-of-day greetings (morning/afternoon/evening) with matching themes/gradients
+- Live clock + date; focus meter and day timeline with current-time marker
+- Focus windows grid and “Today’s focus” goals (3 goals, saved to localStorage)
+- Theme selector (Auto/Morning/Afternoon/Evening) plus keyboard shortcuts: `0`=Auto, `1`=Morning, `2`=Afternoon, `3`=Evening, `H`=Help overlay, `G`=Grid overlay
+- Settings drawer (gear icon): clock format (12/24h), shortcut enable/disable, default theme mode
+- Help overlay + layout grid overlay; health check: `GET /health` returns `{"status":"ok","uptime":<seconds>}`
 
 ## Docker
 - Build: `docker build -t openai-codex .`
@@ -23,3 +25,8 @@ Minimal Node.js static server that serves a time-aware, themed greeting page wit
 - Up (detached): `docker-compose up -d --build`
 - Down: `docker-compose down`
 - Dev note: `docker-compose.yml` bind-mounts `./public` into the container, so HTML/CSS changes reflect on reload without rebuild.
+
+## Publishing to GitHub
+- Script: `scripts/publish_codex_project.sh`
+- From project root: `chmod +x scripts/publish_codex_project.sh && ./scripts/publish_codex_project.sh`
+- The script checks tools, initializes git if needed, creates/links the `openai_codex` GitHub repo, pushes `main`, tags `v1.0.0`, and creates a release (idempotent where reasonable).
