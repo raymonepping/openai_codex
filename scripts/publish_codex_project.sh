@@ -121,22 +121,33 @@ create_or_verify_repo() {
 }
 
 configure_remote() {
-  local existing_origin expected_url
+  local existing_origin repo_pattern remote_url
+
   if git remote get-url origin >/dev/null 2>&1; then
     existing_origin="$(git remote get-url origin)"
-    expected_url="$(gh repo view "$REPO_NAME" --json sshUrl --jq .sshUrl 2>/dev/null || true)"
-    if [[ -n "$expected_url" && "$existing_origin" != "$expected_url" ]]; then
-      log_warn "origin already set to $existing_origin (expected $expected_url). Not changing."
-      log_warn "Update the remote manually if needed, then rerun."
+    # Accept both HTTPS and SSH if they clearly point to the same GitHub repo.
+    repo_pattern="github.com/.*/${REPO_NAME}.git"
+
+    if [[ "$existing_origin" =~ $repo_pattern ]]; then
+      log_info "Remote origin already points to GitHub repo: $existing_origin"
+      return
+    fi
+
+    log_warn "origin already set to $existing_origin which does not look like a GitHub repo named ${REPO_NAME}."
+    log_warn "Update the remote manually if needed, then rerun."
+    exit 1
+  else
+    # No origin yet, add one using GitHub CLI info.
+    remote_url="$(gh repo view "$REPO_NAME" --json sshUrl,url --jq '.sshUrl // .url')"
+    if [[ -z "$remote_url" ]]; then
+      log_err "Could not determine GitHub remote URL for ${REPO_NAME}."
       exit 1
     fi
-    log_info "Remote origin already configured."
-  else
-    expected_url="$(gh repo view "$REPO_NAME" --json sshUrl --jq .sshUrl)"
-    log_info "Adding origin remote -> $expected_url"
-    git remote add origin "$expected_url"
+    log_info "Adding origin remote -> $remote_url"
+    git remote add origin "$remote_url"
   fi
 }
+
 
 commit_and_push() {
   git add .
