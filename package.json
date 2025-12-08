@@ -6,7 +6,10 @@
     "start": "node server.js",
     "dev": "nodemon --watch server.js --watch public -e js,json,html,css server.js",
     "docker:build": "docker build -t openai-codex .",
-    "docker:run": "docker run --rm -p 3000:3000 openai-codex"
+    "docker:run": "docker run --rm -p 3000:3000 openai-codex",
+    "dev:docker": "docker-compose up app-dev",
+    "prod:docker": "docker-compose up --build app",
+    "lint": "node --check server.js"
   },
   "engines": {
     "node": ">=18"
@@ -15,5 +18,5 @@
     "nodemon": "^3.1.7"
   },
   "license": "MIT",
-  "version": "1.0.2"
+  "version": "1.0.4"
 }

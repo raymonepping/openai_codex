@@ -204,6 +204,7 @@ main() {
   tag_and_release
   log_ok "Project published to GitHub with tag ${TAG}."
   print_verification
+  log_ok "[DONE] openai_codex ${VERSION} released as tag ${TAG}. Note: data/goals.json is local-only and not part of the release."
 }
 
 main "$@"

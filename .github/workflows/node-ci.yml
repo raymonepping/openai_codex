@@ -1,0 +1,30 @@
+name: Node CI
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run checks
+        run: |
+          if npm run lint -- --help >/dev/null 2>&1; then
+            npm run lint
+          elif npm test -- --help >/dev/null 2>&1; then
+            npm test
+          elif npm run build -- --help >/dev/null 2>&1; then
+            npm run build
+          else
+            npm run dev -- --help
+          fi

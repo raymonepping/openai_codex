@@ -771,6 +771,13 @@
         return "evening";
       };
 
+      const formatLocalDate = (date) => {
+        const tzOffsetMs = date.getTimezoneOffset() * 60000;
+        const local = new Date(date.getTime() - tzOffsetMs);
+        return local.toISOString().slice(0, 10);
+      };
+      const currentDate = formatLocalDate(new Date());
+
       const formatClock = (date) => {
         const opts = settings.clockFormat === "12h"
           ? { hour: "2-digit", minute: "2-digit", hour12: true }
@@ -931,19 +938,42 @@
             const idx = Number(btn.dataset.goal) - 1;
             if (idx >= 0 && idx < elements.goalInputs.length) {
               localStorage.setItem(storageKeys.goals[idx], elements.goalInputs[idx].value || "");
+              const allGoals = {
+                goal1: elements.goalInputs[0].value || "",
+                goal2: elements.goalInputs[1].value || "",
+                goal3: elements.goalInputs[2].value || ""
+              };
               btn.textContent = "✅";
               setTimeout(() => (btn.textContent = "💾"), 800);
+              saveGoalsToApi(currentDate, allGoals).catch((err) => console.error("Failed to save goals to API", err));
             }
           });
         });
       };
 
-      const loadGoals = () => {
+      function loadGoals() {
+        fetchGoalsFromApi(currentDate)
+          .then((goals) => {
+            if (goals) {
+              elements.goalInputs[0].value = goals.goal1 || "";
+              elements.goalInputs[1].value = goals.goal2 || "";
+              elements.goalInputs[2].value = goals.goal3 || "";
+              elements.goalInputs.forEach((input, idx) => {
+                localStorage.setItem(storageKeys.goals[idx], input.value || "");
+              });
+            } else {
+              loadGoalsFromLocal();
+            }
+          })
+          .catch(() => loadGoalsFromLocal());
+      }
+
+      function loadGoalsFromLocal() {
         elements.goalInputs.forEach((input, idx) => {
           const val = localStorage.getItem(storageKeys.goals[idx]) || "";
           input.value = val;
         });
-      };
+      }
 
       const startClock = () => {
         update();
@@ -962,6 +992,30 @@
         bindUI();
         startClock();
       };
+
+      async function fetchGoalsFromApi(date) {
+        try {
+          const res = await fetch(`/api/goals?date=${encodeURIComponent(date)}`);
+          if (!res.ok) throw new Error("Bad response");
+          const data = await res.json();
+          return data.goals || null;
+        } catch (err) {
+          console.error("Failed to fetch goals from API:", err);
+          return null;
+        }
+      }
+
+      async function saveGoalsToApi(date, goals) {
+        try {
+          await fetch("/api/goals", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ date, ...goals })
+          });
+        } catch (err) {
+          throw err;
+        }
+      }
 
       return { init };
     })();
