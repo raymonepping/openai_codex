@@ -143,7 +143,7 @@ commit_and_push() {
   if [[ -z "$(git status --porcelain)" ]]; then
     log_info "Nothing to commit, working tree clean."
   else
-    git commit -m "chore: initial commit for openai_codex" || true
+    git commit -m "chore: release ${TAG}" || true
   fi
   log_info "Pushing main to origin..."
   git push -u origin main
@@ -152,7 +152,8 @@ commit_and_push() {
 tag_and_release() {
   local tag="$TAG"
   if git rev-parse "$tag" >/dev/null 2>&1; then
-    log_info "Tag $tag already exists."
+    log_info "Tag $tag already exists locally; ensuring it is pushed..."
+    git push origin "$tag" || log_warn "Could not push existing tag $tag"
   else
     log_info "Creating tag $tag..."
     git tag -a "$tag" -m "Version ${VERSION}"
