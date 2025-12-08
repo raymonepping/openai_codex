@@ -1,0 +1,19 @@
+{
+  "name": "openai_codex",
+  "version": "1.0.0",
+  "description": "Simple static greeting page served by a minimal Node.js server.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon --watch server.js --watch public -e js,json,html,css server.js",
+    "docker:build": "docker build -t openai-codex .",
+    "docker:run": "docker run --rm -p 3000:3000 openai-codex"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  },
+  "license": "MIT"
+}

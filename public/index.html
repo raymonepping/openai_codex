@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Time-Aware Greeting</title>
+  <style>
+    :root {
+      --bg: linear-gradient(135deg, #111827, #0f172a, #111827);
+      --card: rgba(15, 23, 42, 0.6);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #e5e7eb;
+      --muted: #cbd5e1;
+      --accent1: #60a5fa;
+      --accent2: #34d399;
+      --orb1: rgba(99, 102, 241, 0.32);
+      --orb2: rgba(248, 180, 0, 0.3);
+      --orb3: rgba(56, 189, 248, 0.28);
+    }
+
+    .theme-morning {
+      --bg: radial-gradient(circle at 15% 20%, rgba(255, 214, 102, 0.45), transparent 32%),
+            radial-gradient(circle at 80% 12%, rgba(255, 132, 132, 0.32), transparent 28%),
+            linear-gradient(140deg, #fdf1d6, #f7c67f, #f28f7a);
+      --card: rgba(255, 255, 255, 0.28);
+      --border: rgba(255, 255, 255, 0.28);
+      --text: #1f2937;
+      --muted: #374151;
+      --accent1: #ffb347;
+      --accent2: #ff8a5c;
+      --orb1: rgba(255, 179, 71, 0.38);
+      --orb2: rgba(255, 138, 92, 0.3);
+      --orb3: rgba(255, 226, 158, 0.3);
+    }
+
+    .theme-afternoon {
+      --bg: radial-gradient(circle at 15% 15%, rgba(75, 192, 255, 0.35), transparent 30%),
+            radial-gradient(circle at 82% 18%, rgba(255, 199, 95, 0.3), transparent 28%),
+            linear-gradient(135deg, #1f4d8f, #3e8ac4, #1c3d7a);
+      --card: rgba(13, 30, 56, 0.62);
+      --border: rgba(255, 255, 255, 0.2);
+      --text: #e5f2ff;
+      --muted: #c7d7e8;
+      --accent1: #6dd5fa;
+      --accent2: #2193b0;
+      --orb1: rgba(109, 213, 250, 0.35);
+      --orb2: rgba(33, 147, 176, 0.32);
+      --orb3: rgba(255, 211, 102, 0.25);
+    }
+
+    .theme-evening {
+      --bg: radial-gradient(circle at 20% 25%, rgba(255, 120, 205, 0.3), transparent 32%),
+            radial-gradient(circle at 75% 15%, rgba(90, 142, 255, 0.32), transparent 28%),
+            linear-gradient(150deg, #0b1021, #111a36, #0b1021);
+      --card: rgba(16, 20, 39, 0.64);
+      --border: rgba(255, 255, 255, 0.18);
+      --text: #e8efff;
+      --muted: #cfd7f4;
+      --accent1: #a18cd1;
+      --accent2: #5d26c1;
+      --orb1: rgba(161, 140, 209, 0.35);
+      --orb2: rgba(93, 38, 193, 0.32);
+      --orb3: rgba(100, 181, 246, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      background-size: 200% 200%;
+      animation: gradientShift 16s ease-in-out infinite alternate;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      padding: clamp(1.25rem, 4vw, 2.5rem);
+      position: relative;
+      overflow: hidden;
+      transition: background 0.6s ease;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.9;
+      mix-blend-mode: screen;
+      animation: float 12s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    .orb.one { width: 320px; height: 320px; top: -80px; left: -60px; background: var(--orb1); animation-duration: 14s; }
+    .orb.two { width: 260px; height: 260px; top: 18%; right: -80px; background: var(--orb2); animation-duration: 16s; animation-delay: -2s; }
+    .orb.three { width: 300px; height: 300px; bottom: -90px; left: 30%; background: var(--orb3); animation-duration: 18s; animation-delay: -1s; }
+
+    .card {
+      width: clamp(320px, 92vw, 720px);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: clamp(1.6rem, 4vw, 2.6rem);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 25px 90px rgba(0, 0, 0, 0.55);
+      text-align: left;
+      position: relative;
+      z-index: 1;
+      animation: fadeIn 600ms ease-out, float 8s ease-in-out infinite;
+    }
+
+    .card.bump { animation: bump 220ms ease; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.8rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .shortcuts-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 0.45rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .settings-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .settings-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-content {
+      display: grid;
+      grid-template-columns: 1.1fr minmax(190px, 220px);
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    @media (max-width: 720px) {
+      .card-content { grid-template-columns: 1fr; }
+      .card-top { flex-direction: column; align-items: flex-start; }
+    }
+
+    h1 {
+      margin: 0 0 0.35rem;
+      font-size: clamp(2rem, 5vw, 2.7rem);
+      letter-spacing: 0.01em;
+      line-height: 1.15;
+    }
+
+    .accent {
+      background: linear-gradient(120deg, var(--accent1), var(--accent2));
+      -webkit-background-clip: text;
+      color: transparent;
+      font-weight: 800;
+    }
+
+    p {
+      margin: 0.25rem 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 3vw, 1.08rem);
+      line-height: 1.5;
+    }
+
+    .meta {
+      margin-top: 1rem;
+      display: grid;
+      gap: 0.35rem;
+      justify-items: flex-start;
+    }
+
+    .clock {
+      font-size: clamp(2rem, 6vw, 2.8rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.08em;
+      color: var(--text);
+    }
+
+    .date {
+      font-size: 1rem;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .pill-row {
+      display: inline-flex;
+      gap: 0.4rem;
+      margin-top: 1.2rem;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.25rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      padding: 0.55rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .pill-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .meter-wrap {
+      display: grid;
+      gap: 0.65rem;
+      align-content: center;
+    }
+
+    .meter-label {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .meter {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .hint {
+      font-size: 0.95rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .timeline {
+      margin-top: 0.8rem;
+      display: grid;
+      gap: 0.35rem;
+    }
+
+    .timeline-bar {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: linear-gradient(90deg,
+        #5d26c1 0%,
+        #5d26c1 20.83%,
+        #ffb347 20.83%,
+        #ffb347 50%,
+        #6dd5fa 50%,
+        #6dd5fa 75%,
+        #5d26c1 75%,
+        #5d26c1 100%);
+    }
+
+    .timeline-marker {
+      position: absolute;
+      top: -4px;
+      width: 10px;
+      height: 20px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--accent1), var(--accent2));
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
+      transform: translateX(-50%);
+      transition: left 0.4s ease;
+    }
+
+    .focus-section, .goals-section {
+      width: min(980px, 96vw);
+      margin-top: clamp(1.6rem, 4vw, 2.4rem);
+      position: relative;
+      z-index: 1;
+      display: grid;
+      gap: 0.8rem;
+      justify-items: center;
+    }
+
+    .section-card {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: clamp(1.1rem, 3vw, 1.6rem);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .section-heading {
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+
+    .focus-grid {
+      width: 100%;
+      display: grid;
+      gap: 0.9rem;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .focus-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 1rem 1.1rem;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      display: grid;
+      gap: 0.2rem;
+      align-content: start;
+      min-height: 120px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .focus-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.38);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .focus-card .label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+    .focus-card .desc {
+      color: var(--muted);
+      line-height: 1.4;
+      font-size: 0.98rem;
+    }
+
+    .goals-list {
+      display: grid;
+      gap: 0.7rem;
+      width: 100%;
+    }
+
+    .goal-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 0.6rem 0.7rem;
+    }
+
+    .goal-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .goal-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 0.5rem 0.65rem;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .goal-input:focus {
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12);
+    }
+
+    .goal-save {
+      background: linear-gradient(120deg, var(--accent1), var(--accent2));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 0.5rem 0.8rem;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .goal-save:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      color: #f8fafc;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      z-index: 10;
+    }
+    .overlay.visible { display: flex; }
+    .overlay-card {
+      max-width: 640px;
+      width: min(90vw, 640px);
+      background: rgba(17, 24, 39, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 1.2rem;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+    }
+    .overlay h3 { margin: 0 0 0.6rem; }
+    .overlay ul { margin: 0.2rem 0 0; padding-left: 1.2rem; line-height: 1.5; }
+    .close-btn {
+      margin-top: 0.8rem;
+      padding: 0.45rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        to right,
+        rgba(255, 255, 255, 0.08),
+        rgba(255, 255, 255, 0.08) 1px,
+        transparent 1px,
+        transparent 80px
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 9;
+    }
+    .grid-overlay.visible { opacity: 1; }
+
+    .settings-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 320px;
+      max-width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.92);
+      border-left: 1px solid rgba(255, 255, 255, 0.18);
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+      z-index: 11;
+      padding: 1.2rem;
+      color: var(--text);
+      backdrop-filter: blur(12px);
+    }
+    .settings-drawer.open { transform: translateX(0); }
+    @media (max-width: 640px) {
+      .settings-drawer {
+        width: 100%;
+        height: auto;
+        bottom: 0;
+        top: auto;
+        transform: translateY(100%);
+      }
+      .settings-drawer.open { transform: translateY(0); }
+    }
+    .settings-row {
+      display: grid;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+    .settings-label {
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .settings-options {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .settings-option {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 0.45rem 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .settings-option.active {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    @media (max-width: 640px) {
+      .focus-grid { gap: 0.75rem; }
+      .focus-card { padding: 0.85rem 0.95rem; min-height: 106px; }
+      .focus-card .desc { font-size: 0.94rem; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes bump {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.02); opacity: 0.97; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="theme-afternoon">
+  <div class="orb one"></div>
+  <div class="orb two"></div>
+  <div class="orb three"></div>
+
+  <div class="card" id="card">
+    <div class="card-top">
+      <div class="shortcuts-pill">
+        Shortcuts: 0 Auto · 1 Morning · 2 Afternoon · 3 Evening · H Help · G Grid
+      </div>
+      <button class="settings-btn" id="settingsBtn" aria-label="Open settings">⚙️</button>
+    </div>
+
+    <div class="card-content">
+      <div>
+        <h1><span class="accent" id="greeting">Good afternoon</span>, Ray.</h1>
+        <p id="description">Perfect time to ship, demo, and iterate.</p>
+
+        <div class="meta">
+          <div class="clock" id="clock">--:--</div>
+          <div class="date" id="date">--</div>
+        </div>
+
+        <div class="pill-row" aria-label="Theme selector">
+          <button class="pill-btn active" data-mode="auto">Auto</button>
+          <button class="pill-btn" data-mode="morning">Morning</button>
+          <button class="pill-btn" data-mode="afternoon">Afternoon</button>
+          <button class="pill-btn" data-mode="evening">Evening</button>
+        </div>
+      </div>
+
+      <div class="meter-wrap">
+        <div class="meter-label">Focus meter</div>
+        <div class="meter" aria-label="Focus meter">
+          <div class="meter-fill" id="meter-fill"></div>
+        </div>
+        <div class="timeline">
+          <div class="meter-label">Day timeline</div>
+          <div class="timeline-bar">
+            <div class="timeline-marker" id="timeline-marker"></div>
+          </div>
+        </div>
+        <div class="hint" id="hint">Great for calls, reviews, and pushing changes.</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="focus-section">
+    <div class="section-card">
+      <div class="section-heading">Focus windows</div>
+      <div class="focus-grid">
+        <div class="focus-card">
+          <div class="label">☀️ Morning</div>
+          <div class="desc">Plan, write, and carve out quiet focus to set up the day.</div>
+        </div>
+        <div class="focus-card">
+          <div class="label">🌤️ Afternoon</div>
+          <div class="desc">Ship, demo, and iterate while collaboration energy is high.</div>
+        </div>
+        <div class="focus-card">
+          <div class="label">🌙 Evening</div>
+          <div class="desc">Reflect, wrap up, or tinker with experiments and side projects.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="goals-section">
+    <div class="section-card">
+      <div class="section-heading">Today’s focus</div>
+      <div class="goals-list">
+        <div class="goal-row">
+          <div>
+            <div class="goal-label">Goal 1</div>
+            <input class="goal-input" id="goal-1" type="text" placeholder="Add your goal..." />
+          </div>
+          <button class="goal-save" data-goal="1" aria-label="Save goal 1">💾</button>
+        </div>
+        <div class="goal-row">
+          <div>
+            <div class="goal-label">Goal 2</div>
+            <input class="goal-input" id="goal-2" type="text" placeholder="Add your goal..." />
+          </div>
+          <button class="goal-save" data-goal="2" aria-label="Save goal 2">💾</button>
+        </div>
+        <div class="goal-row">
+          <div>
+            <div class="goal-label">Goal 3</div>
+            <input class="goal-input" id="goal-3" type="text" placeholder="Add your goal..." />
+          </div>
+          <button class="goal-save" data-goal="3" aria-label="Save goal 3">💾</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="overlay" id="helpOverlay">
+    <div class="overlay-card">
+      <h3>Help & Shortcuts</h3>
+      <ul>
+        <li>0: Auto theme</li>
+        <li>1: Morning theme</li>
+        <li>2: Afternoon theme</li>
+        <li>3: Evening theme</li>
+        <li>H: Toggle this help</li>
+        <li>G: Toggle grid overlay</li>
+      </ul>
+      <p>Use the settings gear to change clock format, shortcut enablement, and default theme.</p>
+      <button class="close-btn" id="helpClose">Close</button>
+    </div>
+  </div>
+
+  <div class="grid-overlay" id="gridOverlay"></div>
+
+  <div class="settings-drawer" id="settingsDrawer">
+    <div class="settings-row">
+      <div class="settings-label">Clock format</div>
+      <div class="settings-options" id="clockFormatOptions">
+        <button class="settings-option" data-clock="24h">24-hour</button>
+        <button class="settings-option" data-clock="12h">12-hour</button>
+      </div>
+    </div>
+    <div class="settings-row">
+      <div class="settings-label">Keyboard shortcuts</div>
+      <div class="settings-options" id="shortcutOptions">
+        <button class="settings-option" data-shortcuts="on">Enabled</button>
+        <button class="settings-option" data-shortcuts="off">Disabled</button>
+      </div>
+    </div>
+    <div class="settings-row">
+      <div class="settings-label">Default theme mode</div>
+      <div class="settings-options" id="defaultModeOptions">
+        <button class="settings-option" data-default="auto">Auto</button>
+        <button class="settings-option" data-default="morning">Morning</button>
+        <button class="settings-option" data-default="afternoon">Afternoon</button>
+        <button class="settings-option" data-default="evening">Evening</button>
+      </div>
+    </div>
+    <button class="close-btn" id="settingsClose">Close</button>
+  </div>
+
+  <script>
+    const GreetingController = (() => {
+      const elements = {
+        card: document.getElementById("card"),
+        greeting: document.getElementById("greeting"),
+        description: document.getElementById("description"),
+        clock: document.getElementById("clock"),
+        date: document.getElementById("date"),
+        meterFill: document.getElementById("meter-fill"),
+        hint: document.getElementById("hint"),
+        timelineMarker: document.getElementById("timeline-marker"),
+        modeButtons: document.querySelectorAll("[data-mode]"),
+        body: document.body,
+        helpOverlay: document.getElementById("helpOverlay"),
+        gridOverlay: document.getElementById("gridOverlay"),
+        helpClose: document.getElementById("helpClose"),
+        settingsBtn: document.getElementById("settingsBtn"),
+        settingsDrawer: document.getElementById("settingsDrawer"),
+        settingsClose: document.getElementById("settingsClose"),
+        clockFormatOptions: document.querySelectorAll("[data-clock]"),
+        shortcutOptions: document.querySelectorAll("[data-shortcuts]"),
+        defaultModeOptions: document.querySelectorAll("[data-default]"),
+        goalInputs: [document.getElementById("goal-1"), document.getElementById("goal-2"), document.getElementById("goal-3")],
+        goalSaveButtons: document.querySelectorAll(".goal-save")
+      };
+
+      const config = {
+        morning: {
+          greeting: "Good morning",
+          description: "Nice window for planning, writing, and quiet focus.",
+          hint: "Prime time for strategy and deep work.",
+          focus: 65
+        },
+        afternoon: {
+          greeting: "Good afternoon",
+          description: "Perfect time to ship, demo, and iterate.",
+          hint: "Great for calls, reviews, and pushing changes.",
+          focus: 85
+        },
+        evening: {
+          greeting: "Good evening",
+          description: "Wrap up, reflect, or tinker with something fun.",
+          hint: "Ideal for experiments and side projects.",
+          focus: 45
+        }
+      };
+
+      const storageKeys = {
+        settings: "greeting_settings",
+        goals: ["goal_1", "goal_2", "goal_3"]
+      };
+
+      let mode = "auto";
+      let settings = {
+        clockFormat: "24h",
+        shortcutsEnabled: true,
+        defaultMode: "auto"
+      };
+
+      const detectTimeOfDay = (date) => {
+        const hour = date.getHours();
+        if (hour >= 5 && hour < 12) return "morning";
+        if (hour >= 12 && hour < 18) return "afternoon";
+        return "evening";
+      };
+
+      const formatClock = (date) => {
+        const opts = settings.clockFormat === "12h"
+          ? { hour: "2-digit", minute: "2-digit", hour12: true }
+          : { hour: "2-digit", minute: "2-digit", hour12: false };
+        return date.toLocaleTimeString([], opts);
+      };
+
+      const formatDate = (date) => new Intl.DateTimeFormat("en-US", { weekday: "long", day: "2-digit", month: "short" }).format(date);
+
+      const setActiveButton = (value) => {
+        elements.modeButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.mode === value));
+      };
+
+      const applyTheme = (theme) => {
+        elements.body.classList.remove("theme-morning", "theme-afternoon", "theme-evening");
+        elements.body.classList.add(`theme-${theme}`);
+      };
+
+      const bumpCard = () => {
+        elements.card.classList.remove("bump");
+        void elements.card.offsetWidth;
+        elements.card.classList.add("bump");
+      };
+
+      const updateTimeline = (date) => {
+        const minutes = date.getHours() * 60 + date.getMinutes();
+        const percent = (minutes / 1440) * 100;
+        elements.timelineMarker.style.left = `${percent}%`;
+      };
+
+      const update = () => {
+        const now = new Date();
+        const bucket = mode === "auto" ? detectTimeOfDay(now) : mode;
+        const data = config[bucket];
+
+        applyTheme(bucket);
+        setActiveButton(mode);
+
+        elements.greeting.textContent = data.greeting;
+        elements.description.textContent = data.description;
+        elements.clock.textContent = formatClock(now);
+        elements.date.textContent = formatDate(now);
+        elements.hint.textContent = data.hint;
+        elements.meterFill.style.width = `${data.focus}%`;
+        updateTimeline(now);
+      };
+
+      const handleModeChange = (newMode) => {
+        mode = newMode;
+        bumpCard();
+        update();
+      };
+
+      const handleKeydown = (e) => {
+        if (!settings.shortcutsEnabled) return;
+        const map = { "0": "auto", "1": "morning", "2": "afternoon", "3": "evening" };
+        if (map[e.key]) {
+          handleModeChange(map[e.key]);
+          return;
+        }
+        if (e.key.toLowerCase() === "h") {
+          toggleHelp();
+        } else if (e.key.toLowerCase() === "g") {
+          toggleGrid();
+        }
+      };
+
+      const toggleHelp = () => {
+        elements.helpOverlay.classList.toggle("visible");
+      };
+
+      const toggleGrid = () => {
+        elements.gridOverlay.classList.toggle("visible");
+      };
+
+      const loadSettings = () => {
+        try {
+          const raw = localStorage.getItem(storageKeys.settings);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            settings = { ...settings, ...parsed };
+          }
+        } catch (_) {}
+        mode = settings.defaultMode || "auto";
+        applySettingsUI();
+      };
+
+      const saveSettings = () => {
+        localStorage.setItem(storageKeys.settings, JSON.stringify(settings));
+      };
+
+      const applySettingsUI = () => {
+        elements.clockFormatOptions.forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.clock === settings.clockFormat);
+        });
+        elements.shortcutOptions.forEach(btn => {
+          btn.classList.toggle("active", (btn.dataset.shortcuts === "on") === settings.shortcutsEnabled);
+        });
+        elements.defaultModeOptions.forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.default === settings.defaultMode);
+        });
+      };
+
+      const bindSettings = () => {
+        elements.settingsBtn.addEventListener("click", () => {
+          elements.settingsDrawer.classList.add("open");
+        });
+        elements.settingsClose.addEventListener("click", () => {
+          elements.settingsDrawer.classList.remove("open");
+        });
+        elements.clockFormatOptions.forEach(btn => {
+          btn.addEventListener("click", () => {
+            settings.clockFormat = btn.dataset.clock;
+            applySettingsUI();
+            saveSettings();
+            update();
+          });
+        });
+        elements.shortcutOptions.forEach(btn => {
+          btn.addEventListener("click", () => {
+            settings.shortcutsEnabled = btn.dataset.shortcuts === "on";
+            applySettingsUI();
+            saveSettings();
+          });
+        });
+        elements.defaultModeOptions.forEach(btn => {
+          btn.addEventListener("click", () => {
+            settings.defaultMode = btn.dataset.default;
+            mode = settings.defaultMode;
+            applySettingsUI();
+            saveSettings();
+            handleModeChange(mode);
+          });
+        });
+      };
+
+      const bindUI = () => {
+        elements.modeButtons.forEach(btn => {
+          btn.addEventListener("click", () => handleModeChange(btn.dataset.mode));
+        });
+
+        window.addEventListener("keydown", handleKeydown);
+
+        elements.helpClose.addEventListener("click", toggleHelp);
+        elements.helpOverlay.addEventListener("click", (e) => {
+          if (e.target === elements.helpOverlay) toggleHelp();
+        });
+
+        bindSettings();
+        bindGoals();
+      };
+
+      const bindGoals = () => {
+        elements.goalSaveButtons.forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.goal) - 1;
+            if (idx >= 0 && idx < elements.goalInputs.length) {
+              localStorage.setItem(storageKeys.goals[idx], elements.goalInputs[idx].value || "");
+              btn.textContent = "✅";
+              setTimeout(() => (btn.textContent = "💾"), 800);
+            }
+          });
+        });
+      };
+
+      const loadGoals = () => {
+        elements.goalInputs.forEach((input, idx) => {
+          const val = localStorage.getItem(storageKeys.goals[idx]) || "";
+          input.value = val;
+        });
+      };
+
+      const startClock = () => {
+        update();
+        setInterval(update, 60 * 1000);
+      };
+
+      const init = () => {
+        loadSettings();
+        applyTheme(mode === "auto" ? detectTimeOfDay(new Date()) : mode);
+        applySettingsUI();
+        loadGoals();
+        bindUI();
+        startClock();
+      };
+
+      return { init };
+    })();
+
+    GreetingController.init();
+  </script>
+</body>
+</html>
